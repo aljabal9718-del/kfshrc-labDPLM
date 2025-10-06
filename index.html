@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تسجيل الحضور</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* Theme switched to green (site-wide) */
+        --primary-color: #2e7d32; /* main green */
+        --secondary-color: #5f6368;
+        --success-color: #43a047; /* brighter success green */
+        --error-color: #ea4335;
+        --bg-color: #eef7ee; /* subtle green-ish background */
+        --card-bg: #ffffff; /* keep app bar & cards white */
+        --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        --radius: 12px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial;
+        background: linear-gradient(180deg, var(--bg-color), #ffffff);
+        color: #202124;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* Admin top bar */
+      .admin-bar {
+        width: 100%;
+        background: var(--card-bg); /* keep the app bar white */
+        padding: 14px 20px;
+        box-shadow: var(--shadow);
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        align-items: center;
+        position: relative; /* for absolute-positioned logo */
+      }
+      /* App logo in admin bar */
+      .app-logo {
+        height: 80px; /* larger size as requested */
+        width: auto;
+        border-radius: 8px;
+        object-fit: contain;
+        /* place at the absolute far-right so it doesn't affect layout */
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+      .admin-bar .label {
+        color: var(--secondary-color);
+        font-weight: 700;
+      }
+      .admin-btn {
+        background: var(--primary-color);
+        color: #fff;
+        border: 0;
+        padding: 8px 14px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 700;
+      }
+      .admin-btn:active {
+        transform: translateY(1px);
+      }
+
+      /* Main card */
+      .card {
+        width: 96%;
+        max-width: 720px; /* increased container width for larger screens */
+        margin: 36px 0;
+        background: var(--card-bg);
+        border-radius: calc(var(--radius) + 4px);
+        box-shadow: var(--shadow);
+        padding: 36px; /* slightly more breathing room */
+        min-height: 480px; /* provide more vertical space on desktop */
+        display: flex;
+        flex-direction: column;
+        justify-content: center; /* vertically center form/content */
+        text-align: center;
+      }
+
+      h1 {
+        color: var(--primary-color);
+        margin: 0 0 18px;
+        font-size: 26px;
+      }
+      hr {
+        border: none;
+        height: 1px;
+        background: #eee;
+        margin: 18px 0;
+      }
+
+      form {
+        text-align: right;
+      }
+
+      .input-group {
+        margin-bottom: 16px;
+      }
+      label {
+        display: block;
+        font-weight: 700;
+        color: var(--secondary-color);
+        margin-bottom: 6px;
+      }
+      input[type="text"],
+      input[type="password"] {
+        width: 100%;
+        padding: 12px 14px;
+        font-size: 15px;
+        border: 1.5px solid #e6e6e6;
+        border-radius: 10px;
+        transition: box-shadow 0.18s, border-color 0.18s;
+      }
+      input:focus {
+        outline: none;
+        border-color: var(--primary-color);
+        box-shadow: 0 6px 18px rgba(26, 115, 232, 0.08);
+      }
+
+      .btn-submit {
+        width: 100%;
+        padding: 12px 14px;
+        background: var(--success-color);
+        color: #fff;
+        border: 0;
+        border-radius: 10px;
+        font-weight: 900;
+        font-size: 16px;
+        cursor: pointer;
+      }
+
+      .helper {
+        font-size: 13px;
+        color: var(--secondary-color);
+        margin-top: 8px;
+      }
+
+      /* Admin modal */
+      .modal-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.35);
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+      }
+      .modal {
+        background: var(--card-bg);
+        width: 96%;
+        max-width: 360px;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+        text-align: center;
+      }
+      .modal h2 {
+        margin: 0 0 10px;
+        font-size: 18px;
+      }
+      .modal .actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 12px;
+      }
+      .btn {
+        flex: 1;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 0;
+        cursor: pointer;
+        font-weight: 700;
+      }
+      .btn.secondary {
+        background: #f3f3f3;
+        color: var(--secondary-color);
+      }
+      .btn.primary {
+        background: var(--primary-color);
+        color: #fff;
+      }
+
+      @media (max-width: 480px) {
+        .card {
+          padding: 16px; /* keep mobile compact */
+          width: 96%;
+          max-width: 420px;
+        }
+        .app-logo {
+          height: 60px; /* mobile-friendly larger size */
+          right: 10px;
+        }
+      }
+      /* Decorative blobs (subtle, behind content) */
+      .decor-blobs {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 0;
+      }
+      .decor-blobs .blob {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(36px);
+        opacity: 0.14;
+        transform: translateZ(0);
+      }
+      .decor-blobs .blob-1 {
+        width: 360px;
+        height: 360px;
+        background: radial-gradient(circle at 30% 30%, #c8e6c9, #66bb6a);
+        left: -80px;
+        top: -60px;
+        animation: floatSlow 12s ease-in-out infinite;
+      }
+      .decor-blobs .blob-2 {
+        width: 260px;
+        height: 260px;
+        background: radial-gradient(circle at 60% 40%, #a5d6a7, #43a047);
+        right: -60px;
+        top: 80px;
+        animation: floatSlow 14s ease-in-out infinite reverse;
+      }
+      .decor-blobs .blob-3 {
+        width: 420px;
+        height: 420px;
+        background: radial-gradient(circle at 40% 60%, #e8f5e9, #2e7d32);
+        left: 10%;
+        bottom: -120px;
+        animation: floatSlow 18s ease-in-out infinite;
+      }
+      @keyframes floatSlow {
+        0% {
+          transform: translateY(0) translateX(0);
+        }
+        50% {
+          transform: translateY(-18px) translateX(8px);
+        }
+        100% {
+          transform: translateY(0) translateX(0);
+        }
+      }
+      /* Confetti pieces */
+      #confettiRoot {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 600;
+      }
+      .confetti-piece {
+        position: absolute;
+        width: 10px;
+        height: 16px;
+        opacity: 1;
+        transform-origin: center;
+        border-radius: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .decor-blobs .blob,
+        .confetti-piece {
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Decorative background blobs -->
+    <div class="decor-blobs" aria-hidden="true">
+      <div class="blob blob-1"></div>
+      <div class="blob blob-2"></div>
+      <div class="blob blob-3"></div>
+    </div>
+
+    <!-- Confetti container (used for celebration on success) -->
+    <div id="confettiRoot" aria-hidden="true"></div>
+
+    <header class="admin-bar" role="banner">
+      <img src="desktop logo-01.png" alt="شعار التطبيق" class="app-logo" />
+      <div class="label" aria-hidden="true">&nbsp;</div>
+      <button class="admin-btn" id="openAdminBtn">الدخول كمدير 🔑</button>
+    </header>
+
+    <main class="card" role="main">
+      <h1>تسجيل الحضور</h1>
+      <hr />
+      <form id="registrationForm" novalidate>
+        <div class="input-group">
+          <label for="name">الاسم</label>
+          <input
+            id="name"
+            name="name"
+            type="text"
+            inputmode="text"
+            autocomplete="name"
+            required
+            placeholder="الاسم الكامل"
+          />
+        </div>
+
+        <div class="input-group">
+          <label for="employeeID">الرقم الوظيفي</label>
+          <input
+            id="employeeID"
+            name="employeeID"
+            type="text"
+            inputmode="numeric"
+            required
+            placeholder="رقم تعريفي فريد"
+          />
+        </div>
+
+        <button type="submit" class="btn-submit">تأكيد التسجيل</button>
+        <p class="helper">
+          سيتم حفظ بياناتك في قاعدة البيانات لإدارة السحب. يرجى التأكد من صحة
+          الرقم الوظيفي.
+        </p>
+      </form>
+    </main>
+
+    <!-- Admin Modal -->
+    <div
+      id="adminModal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-hidden="true"
+    >
+      <div class="modal" role="document">
+        <h2>تسجيل دخول المدير</h2>
+        <input
+          id="adminKey"
+          type="password"
+          placeholder="كلمة المرور السرية"
+          style="
+            width: 100%;
+            padding: 10px;
+            font-size: 15px;
+            border-radius: 8px;
+            border: 1px solid #eee;
+          "
+        />
+        <div class="actions">
+          <button class="btn secondary" id="cancelAdmin">إلغاء</button>
+          <button class="btn primary" id="confirmAdmin">دخول</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      // Firebase v9 modular SDK imports
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+      import {
+        getFirestore,
+        doc,
+        getDoc,
+        setDoc,
+        serverTimestamp,
+      } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+      // --- Configuration ---
+      const firebaseConfig = {
+        apiKey: "AIzaSyB_QzylKrkhO0GevhdQ2xkBE4cgtu3byeU",
+        authDomain: "qr-code-4d8fe.firebaseapp.com",
+        projectId: "qr-code-4d8fe",
+        storageBucket: "qr-code-4d8fe.firebasestorage.app",
+        messagingSenderId: "92535451339",
+        appId: "1:92535451339:web:3dbb6227c83ff97984f54e",
+      };
+
+      // Admin password (keep secret in production!)
+      const ADMIN_PASSWORD = "123456m";
+
+      // --- Init Firestore ---
+      let db = null;
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        console.info("Firestore initialized (index.html)");
+      } catch (err) {
+        console.warn("Firestore init failed:", err);
+        db = null;
+      }
+
+      // --- DOM references ---
+      const form = document.getElementById("registrationForm");
+      const nameInput = document.getElementById("name");
+      const idInput = document.getElementById("employeeID");
+      const openAdminBtn = document.getElementById("openAdminBtn");
+      const adminModal = document.getElementById("adminModal");
+      const adminKeyInput = document.getElementById("adminKey");
+      const cancelAdmin = document.getElementById("cancelAdmin");
+      const confirmAdmin = document.getElementById("confirmAdmin");
+
+      // Helper: show/hide modal
+      function showAdminModal() {
+        adminModal.style.display = "flex";
+        adminModal.setAttribute("aria-hidden", "false");
+        adminKeyInput.value = "";
+        setTimeout(() => adminKeyInput.focus(), 50);
+      }
+      function hideAdminModal() {
+        adminModal.style.display = "none";
+        adminModal.setAttribute("aria-hidden", "true");
+        adminKeyInput.value = "";
+      }
+
+      openAdminBtn.addEventListener("click", showAdminModal);
+      cancelAdmin.addEventListener("click", hideAdminModal);
+
+      confirmAdmin.addEventListener("click", () => {
+        const entered = adminKeyInput.value || "";
+        if (entered === ADMIN_PASSWORD) {
+          // navigate to admin panel
+          window.location.href = "admin_draw.html";
+        } else {
+          alert("❌ كلمة المرور غير صحيحة.");
+          adminKeyInput.focus();
+        }
+      });
+
+      // Expose for console/debug if needed
+      window.openAdminLogin = showAdminModal;
+      window.closeAdminLogin = hideAdminModal;
+
+      // --- Firestore helpers ---
+      async function saveParticipant(name, id) {
+        if (!db) throw new Error("No Firestore instance");
+        const ref = doc(db, "participants", id);
+        const snap = await getDoc(ref);
+        if (snap.exists()) return { ok: false, reason: "duplicate" };
+        await setDoc(ref, { name, id, createdAt: serverTimestamp() });
+        return { ok: true };
+      }
+
+      // --- Form handling ---
+      form.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const name = (nameInput.value || "").trim();
+        const id = (idInput.value || "").trim();
+        if (!name || !id) {
+          alert("❗️ يرجى إدخال الاسم والرقم الوظيفي.");
+          return;
+        }
+        if (!db) {
+          alert("❌ خدمة الحفظ غير متاحة الآن. حاول لاحقًا.");
+          return;
+        }
+        try {
+          const res = await saveParticipant(name, id);
+          if (!res.ok) {
+            alert("⚠️ هذا الرقم الوظيفي مسجَّل مسبقًا.");
+            return;
+          }
+          // Success
+          alert("✅ تم التسجيل بنجاح. شكرًا لمشاركتك!");
+          // launch a short confetti burst for celebration
+          launchConfetti({ count: 36 });
+          form.reset();
+        } catch (err) {
+          console.error(err);
+          alert("حدث خطأ أثناء التسجيل. الرجاء مراجعة الكونسول.");
+        }
+      });
+
+      // Accessibility: close modal on Escape
+      window.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") {
+          if (adminModal.getAttribute("aria-hidden") === "false")
+            hideAdminModal();
+        }
+      });
+
+      // --- Confetti helper (lightweight) ---
+      function randomIn(range) {
+        return range[0] + Math.random() * (range[1] - range[0]);
+      }
+
+      function launchConfetti(opts = {}) {
+        const root = document.getElementById("confettiRoot");
+        if (!root) return;
+        const count = opts.count || 50;
+        const colors = ["#2e7d32", "#43a047", "#a5d6a7", "#66bb6a", "#ffcc00"];
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement("div");
+          el.className = "confetti-piece";
+          el.style.background =
+            colors[Math.floor(Math.random() * colors.length)];
+          // spawn near top center with some horizontal spread
+          const startX = width * 0.5 + randomIn([-width * 0.2, width * 0.2]);
+          el.style.left = startX + "px";
+          el.style.top = height * 0.08 + Math.random() * 30 + "px";
+          // random rotation and tilt
+          el.style.transform = `rotate(${Math.random() * 360}deg)`;
+          root.appendChild(el);
+
+          // animate using CSS-ish via requestAnimationFrame
+          const duration = 900 + Math.random() * 900;
+          const start = performance.now();
+          const drift = randomIn([-120, 120]);
+          const fallDistance = height * (0.6 + Math.random() * 0.5);
+
+          function step(now) {
+            const t = Math.min(1, (now - start) / duration);
+            // ease-out cubic
+            const eased = 1 - Math.pow(1 - t, 3);
+            el.style.left = startX + drift * eased + "px";
+            el.style.top = height * 0.08 + eased * fallDistance + "px";
+            el.style.opacity = String(1 - eased);
+            el.style.transform = `rotate(${
+              360 * eased + Math.random() * 30
+            }deg)`;
+            if (t < 1) requestAnimationFrame(step);
+            else el.remove();
+          }
+          requestAnimationFrame(step);
+        }
+      }
+    </script>
+  </body>
+</html>

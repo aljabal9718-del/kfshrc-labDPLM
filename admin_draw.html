@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>لوحة تحكم المدير - القرعة</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* switch theme to green to match index.html */
+        --primary: #2e7d32; /* main green */
+        --secondary: #5f6368;
+        --success: #43a047; /* brighter success green (matches index) */
+        --warning: #fbbc04;
+        --danger: #ea4335;
+        --bg: #eef7ee; /* subtle green-ish background */
+        --card: #fff;
+        --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        --radius: 12px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        padding: 20px;
+        font-family: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto,
+          Arial;
+        background: var(--bg);
+        color: #222;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+      }
+
+      .controls {
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        z-index: 50;
+      }
+      .btn {
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: 0;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      .btn-danger {
+        background: var(--danger);
+        color: #fff;
+      }
+      .btn-danger:hover {
+        transform: translateY(-2px);
+      }
+
+      .container {
+        width: 100%;
+        max-width: 1100px;
+        background: var(--card);
+        border-radius: 16px;
+        padding: 30px;
+        box-shadow: var(--shadow);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        align-items: start;
+      }
+      h1 {
+        grid-column: 1/-1;
+        margin: 0 0 10px;
+        color: var(--primary);
+        text-align: center;
+        font-size: 28px;
+      }
+
+      .draw-area {
+        grid-column: 1/-1;
+        background: linear-gradient(180deg, var(--bg), #ffffff);
+        border-radius: 12px;
+        padding: 22px;
+        text-align: center;
+        position: relative;
+      }
+      .btn-draw {
+        background: var(--success);
+        color: #fff;
+        padding: 16px 36px;
+        border-radius: 12px;
+        border: 0;
+        font-size: 20px;
+        font-weight: 900;
+        cursor: pointer;
+      }
+      .btn-draw:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      #winnerResult {
+        font-size: 2.6rem;
+        font-weight: 900;
+        min-height: 70px;
+        opacity: 0;
+        visibility: hidden;
+        transform: scale(0.9);
+        transition: all 0.45s ease;
+      }
+      .winner-visible {
+        opacity: 1 !important;
+        visibility: visible !important;
+        transform: scale(1) !important;
+        color: var(--success) !important;
+        text-shadow: 0 0 10px #43a04733 !important;
+      }
+      .shuffling {
+        color: var(--secondary);
+        opacity: 1;
+      }
+
+      /* shuffle animation for preview */
+      @keyframes shuffleMove {
+        0% {
+          transform: translateY(0) scale(1);
+          opacity: 1;
+        }
+        50% {
+          transform: translateY(-6px) scale(0.98);
+          opacity: 0.85;
+        }
+        100% {
+          transform: translateY(0) scale(1);
+          opacity: 1;
+        }
+      }
+      .shuffling {
+        animation: shuffleMove 120ms linear infinite;
+        will-change: transform, opacity;
+      }
+
+      /* preview element (shows during shuffle without replacing the displayed winner) */
+      #previewResult {
+        font-size: 1.2rem;
+        margin-top: 8px;
+        min-height: 36px;
+        opacity: 0.95;
+        color: var(--secondary);
+      }
+      #previewResult.shuffling {
+        opacity: 1;
+      }
+
+      /* celebration styling applied to the draw area */
+      .draw-area.celebrate {
+        background: linear-gradient(
+          90deg,
+          #f8fff8 0%,
+          #e6fff5 50%,
+          #f0fff5 100%
+        );
+        box-shadow: 0 10px 30px rgba(46, 125, 50, 0.12),
+          inset 0 2px 8px rgba(255, 255, 255, 0.6);
+      }
+      #winnerResult.winner-success {
+        animation: winnerPulse 900ms cubic-bezier(0.2, 0.9, 0.2, 1);
+        color: var(--success);
+        text-shadow: 0 6px 18px rgba(52, 168, 83, 0.25),
+          0 0 30px rgba(255, 255, 255, 0.06);
+      }
+      @keyframes winnerPulse {
+        0% {
+          transform: scale(0.8);
+          opacity: 0;
+        }
+        60% {
+          transform: scale(1.08);
+          opacity: 1;
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      .lists {
+        grid-column: 1/-1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+      }
+      .panel {
+        background: #fff;
+        border-radius: 10px;
+        padding: 14px;
+        min-height: 180px;
+      }
+      .panel h3 {
+        margin: 0 0 10px;
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        max-height: 420px;
+        overflow: auto;
+      }
+      li {
+        padding: 10px;
+        border-radius: 8px;
+        margin-bottom: 8px;
+        background: #f7f9fb;
+        border-right: 4px solid var(--secondary);
+      }
+      .winners li {
+        background: #f0fff5;
+        border-right-color: var(--success);
+        font-weight: 700;
+      }
+
+      /* decorations removed */
+
+      @media (max-width: 900px) {
+        .container {
+          grid-template-columns: 1fr;
+          padding: 18px;
+        }
+        .lists {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* small helper */
+      .muted {
+        color: var(--secondary);
+        font-size: 13px;
+      }
+      /* Decorative blobs & celebration layers */
+      .decor-blobs {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 0;
+      }
+      .decor-blobs .blob {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(36px);
+        opacity: 0.12;
+        transform: translateZ(0);
+      }
+      .decor-blobs .blob-1 {
+        width: 380px;
+        height: 380px;
+        background: radial-gradient(circle at 30% 30%, #e8f5e9, #66bb6a);
+        left: -90px;
+        top: -80px;
+        animation: floatSlow 14s ease-in-out infinite;
+      }
+      .decor-blobs .blob-2 {
+        width: 300px;
+        height: 300px;
+        background: radial-gradient(circle at 60% 40%, #c8e6c9, #43a047);
+        right: -80px;
+        top: 60px;
+        animation: floatSlow 16s ease-in-out infinite reverse;
+      }
+      .decor-blobs .blob-3 {
+        width: 460px;
+        height: 460px;
+        background: radial-gradient(circle at 40% 60%, #f0fff5, #2e7d32);
+        left: 12%;
+        bottom: -140px;
+        animation: floatSlow 20s ease-in-out infinite;
+      }
+      @keyframes floatSlow {
+        0% {
+          transform: translateY(0) translateX(0);
+        }
+        50% {
+          transform: translateY(-20px) translateX(12px);
+        }
+        100% {
+          transform: translateY(0) translateX(0);
+        }
+      }
+
+      /* celebration containers (on top) */
+      #fireworksRoot,
+      #confettiRoot {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: visible;
+        z-index: 700;
+      }
+      .fw-particle {
+        position: absolute;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+      }
+      .confetti-piece {
+        position: absolute;
+        width: 10px;
+        height: 14px;
+        border-radius: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="decor-blobs" aria-hidden="true">
+      <div class="blob blob-1"></div>
+      <div class="blob blob-2"></div>
+      <div class="blob blob-3"></div>
+    </div>
+    <div id="confettiRoot" aria-hidden="true"></div>
+    <div id="fireworksRoot" aria-hidden="true"></div>
+    <div class="controls">
+      <button class="btn btn-danger" id="clearBtn">مسح كل البيانات ⚠️</button>
+    </div>
+
+    <div class="container" role="main">
+      <h1>لوحة تحكم المدير: إدارة وسحب القرعة 👑</h1>
+
+      <section class="draw-area" aria-labelledby="drawTitle">
+        <h2 id="drawTitle">إجراء السحب العشوائي</h2>
+        <button id="drawButton" class="btn-draw">اضغط لبدء القرعة! 🚀</button>
+        <p id="winnerResult" aria-live="polite"></p>
+        <p
+          id="previewResult"
+          aria-hidden="true"
+          class="muted"
+          style="display: none; margin-top: 8px; font-size: 1.1rem"
+        ></p>
+        <!-- decorations removed -->
+      </section>
+
+      <div class="lists">
+        <div class="panel participants">
+          <h3>المشاركون (<span id="count">0</span>)</h3>
+          <ul id="participantsList" aria-label="قائمة المشاركين"></ul>
+        </div>
+        <div class="panel winners">
+          <h3>الفائزون (<span id="winnerCount">0</span>)</h3>
+          <ul id="winnersList" aria-label="قائمة الفائزين"></ul>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+      import {
+        getFirestore,
+        collection,
+        getDocs,
+        doc,
+        setDoc,
+        deleteDoc,
+        serverTimestamp,
+      } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyB_QzylKrkhO0GevhdQ2xkBE4cgtu3byeU",
+        authDomain: "qr-code-4d8fe.firebaseapp.com",
+        projectId: "qr-code-4d8fe",
+        storageBucket: "qr-code-4d8fe.firebasestorage.app",
+        messagingSenderId: "92535451339",
+        appId: "1:92535451339:web:3dbb6227c83ff97984f54e",
+      };
+
+      let db = null;
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        console.info("Firestore initialized (admin_draw)");
+      } catch (err) {
+        console.error("Firestore init failed:", err);
+        db = null;
+      }
+
+      // DOM
+      const participantsList = document.getElementById("participantsList");
+      const winnersList = document.getElementById("winnersList");
+      const winnerResult = document.getElementById("winnerResult");
+      const previewResult = document.getElementById("previewResult");
+      const drawButton = document.getElementById("drawButton");
+      const clearBtn = document.getElementById("clearBtn");
+      const countEl = document.getElementById("count");
+      const winnerCountEl = document.getElementById("winnerCount");
+      // decoration roots (populated after DOM ready)
+      let fireworksEl = document.getElementById("fireworksRoot");
+      let confettiEl = document.getElementById("confettiRoot");
+      const drawAreaEl = document.querySelector(".draw-area");
+      const autoDecorCheckbox = document.getElementById("autoDecor");
+
+      // decorations removed
+
+      let participants = [];
+      let winners = [];
+
+      // secure random index helper: uses crypto.getRandomValues with rejection sampling to avoid modulo bias
+      function secureRandomIndex(max) {
+        if (max <= 0) return 0;
+        const cryptoObj = window.crypto || window.msCrypto;
+        if (cryptoObj && cryptoObj.getRandomValues) {
+          // rejection sampling: pick uniformly from 0..(2^32-1) but reject values that would cause bias
+          const uint32Max = 0xffffffff;
+          const bound = uint32Max - (uint32Max % max);
+          const arr = new Uint32Array(1);
+          while (true) {
+            cryptoObj.getRandomValues(arr);
+            const val = arr[0];
+            if (val < bound) return val % max;
+            // otherwise retry
+          }
+        }
+        // fallback
+        return Math.floor(Math.random() * max);
+      }
+
+      function renderLists() {
+        participantsList.innerHTML = "";
+        winnersList.innerHTML = "";
+        participants.forEach((p) => {
+          const li = document.createElement("li");
+          li.innerHTML = `<strong>${escapeHtml(
+            p.name
+          )}</strong><br><small>رقم وظيفي: ${escapeHtml(p.id)}</small>`;
+          participantsList.appendChild(li);
+        });
+        winners.forEach((w) => {
+          const li = document.createElement("li");
+          li.innerHTML = `<strong>${escapeHtml(
+            w.name
+          )}</strong><br><small>رقم وظيفي: ${escapeHtml(w.id)}</small>`;
+          winnersList.appendChild(li);
+        });
+        countEl.textContent = participants.length;
+        winnerCountEl.textContent = winners.length;
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            }[c])
+        );
+      }
+
+      // decorations removed
+
+      async function loadData() {
+        if (!db) return;
+        participants = [];
+        winners = [];
+        try {
+          const partsSnap = await getDocs(collection(db, "participants"));
+          partsSnap.forEach((d) =>
+            participants.push({ id: d.id, name: d.data().name })
+          );
+          const winnersSnap = await getDocs(collection(db, "winners"));
+          winnersSnap.forEach((d) =>
+            winners.push({ id: d.id, name: d.data().name })
+          );
+          renderLists();
+          // show latest winner (if any) on load and ensure preview is hidden
+          if (winners.length > 0) {
+            const last = winners[winners.length - 1];
+            winnerResult.innerHTML = `🎉 الفائز هو: <strong>${escapeHtml(
+              last.name
+            )}</strong><br><small>(رقم وظيفي: ${escapeHtml(last.id)})</small>`;
+            winnerResult.classList.add("winner-visible");
+            // ensure it's persistently visible (inline styles to prevent accidental hiding)
+            winnerResult.style.display = "block";
+            winnerResult.style.visibility = "visible";
+            winnerResult.style.opacity = "1";
+            winnerResult.style.transition = "none";
+            winnerResult.style.animation = "none";
+            winnerResult.setAttribute("data-persistent", "true");
+          } else {
+            winnerResult.textContent = "";
+            winnerResult.classList.remove("winner-visible");
+          }
+          if (previewResult) {
+            previewResult.style.display = "none";
+            previewResult.innerHTML = "";
+          }
+        } catch (err) {
+          console.error("Error loading data:", err);
+        }
+      }
+
+      // Draw logic
+      async function performDraw() {
+        if (!db) {
+          alert("Firestore غير متاح");
+          return;
+        }
+        if (participants.length === 0) {
+          alert("لا يوجد مشاركون");
+          return;
+        }
+
+        drawButton.disabled = true;
+        drawButton.textContent = "جاري السحب...";
+        // start shuffle animation: show preview (rapidly changing) while keeping current winner visible
+        previewResult.style.display = "block";
+        previewResult.classList.add("shuffling");
+        previewResult.innerHTML = "";
+        // keep winnerResult visible until we finalize; remove only success highlight
+        winnerResult.classList.remove("winner-success");
+        drawAreaEl.classList.remove("celebrate");
+
+        // quick shuffle preview
+        const previewTime = 3000;
+        const intervalMs = 80;
+        let elapsed = 0;
+        const preview = setInterval(() => {
+          const idx = secureRandomIndex(participants.length);
+          const p = participants[idx];
+          // update preview only during shuffling
+          previewResult.innerHTML = `<strong>${escapeHtml(
+            p.name
+          )}</strong> — <small>${escapeHtml(p.id)}</small>`;
+          elapsed += intervalMs;
+          if (elapsed >= previewTime) {
+            clearInterval(preview);
+            finishDraw();
+          }
+        }, intervalMs);
+
+        async function finishDraw() {
+          // stop shuffling preview
+          previewResult.classList.remove("shuffling");
+          const finalIdx = secureRandomIndex(participants.length);
+          const winner = participants[finalIdx];
+
+          try {
+            // remove from participants collection and add to winners collection
+            await deleteDoc(doc(db, "participants", winner.id));
+          } catch (e) {
+            console.warn("delete participant failed", e);
+          }
+          try {
+            await setDoc(doc(db, "winners", winner.id), {
+              name: winner.name,
+              id: winner.id,
+              createdAt: serverTimestamp(),
+            });
+          } catch (e) {
+            console.error("set winner failed", e);
+          }
+
+          // update local state
+          winners.push(winner);
+          participants.splice(finalIdx, 1);
+
+          setTimeout(() => {
+            // replace displayed winner with final winner
+            winnerResult.innerHTML = `🎉 الفائز هو: <strong>${escapeHtml(
+              winner.name
+            )}</strong><br><small>(رقم وظيفي: ${escapeHtml(
+              winner.id
+            )})</small>`;
+            // hide preview and show celebration
+            previewResult.style.display = "none";
+            previewResult.innerHTML = "";
+            winnerResult.classList.add("winner-visible", "winner-success");
+            // ensure persistent visibility
+            winnerResult.style.display = "block";
+            winnerResult.style.visibility = "visible";
+            winnerResult.style.opacity = "1";
+            winnerResult.style.transition = "none";
+            winnerResult.style.animation = "none";
+            winnerResult.setAttribute("data-persistent", "true");
+            drawAreaEl.classList.add("celebrate");
+            // launch visual effects if available
+            try {
+              const rect = drawAreaEl.getBoundingClientRect();
+              if (confettiEl) launchConfetti({ targetRect: rect, count: 48 });
+              if (fireworksEl) launchFireworks({ targetRect: rect, count: 6 });
+            } catch (e) {
+              console.warn("decoration launch failed", e);
+            }
+            renderLists();
+            drawButton.disabled = false;
+            drawButton.textContent = "اضغط لبدء القرعة! 🚀";
+            // decorations removed (no auto decorations)
+          }, 300);
+        }
+      }
+
+      // Clear all data
+      async function clearAll() {
+        if (!db) {
+          alert("Firestore غير متاح");
+          return;
+        }
+        if (!confirm("هل أنت متأكد من مسح جميع البيانات؟")) return;
+        try {
+          const partsSnap = await getDocs(collection(db, "participants"));
+          const winnersSnap = await getDocs(collection(db, "winners"));
+          const ops = [];
+          partsSnap.forEach((d) =>
+            ops.push(deleteDoc(doc(db, "participants", d.id)))
+          );
+          winnersSnap.forEach((d) =>
+            ops.push(deleteDoc(doc(db, "winners", d.id)))
+          );
+          await Promise.all(ops);
+          participants = [];
+          winners = [];
+          renderLists();
+          winnerResult.textContent = "";
+          winnerResult.classList.remove("winner-visible");
+        } catch (err) {
+          console.error(err);
+          alert("حدث خطأ أثناء المسح");
+        }
+      }
+
+      // Visual effects: simple fireworks and confetti
+      // Launch fireworks - supports options.targetRect to center around an element
+      function launchFireworks(options = {}) {
+        fireworksEl.classList.add("visible");
+        const colors = ["#fbbc04", "#43a047", "#ea4335", "#2e7d32", "#ffffff"];
+        const count = options.count || 5;
+        for (let i = 0; i < count; i++) {
+          let x, y;
+          if (options.targetRect) {
+            // spawn around the target rect (in viewport percent)
+            const r = options.targetRect;
+            const rx = r.left + Math.random() * r.width;
+            const ry = r.top + Math.random() * r.height;
+            // convert to percent of viewport
+            x = (rx / window.innerWidth) * 100;
+            y = (ry / window.innerHeight) * 100;
+          } else {
+            x = 10 + Math.random() * 80;
+            y = 10 + Math.random() * 60;
+          }
+          createFirework(
+            x,
+            y,
+            colors[Math.floor(Math.random() * colors.length)]
+          );
+        }
+        setTimeout(() => fireworksEl.classList.remove("visible"), 1600);
+      }
+
+      function createFirework(xPct, yPct, color) {
+        const el = document.createElement("div");
+        el.style.position = "absolute";
+        el.style.left = `${xPct}%`;
+        el.style.top = `${yPct}%`;
+        el.style.width = "6px";
+        el.style.height = "6px";
+        el.style.background = color;
+        el.style.borderRadius = "50%";
+        el.style.pointerEvents = "none";
+        const pieces = [];
+        for (let i = 0; i < 18; i++) {
+          const p = document.createElement("div");
+          p.className = "fw-particle";
+          p.style.background = color;
+          p.style.opacity = "1";
+          p.style.transformOrigin = "center";
+          const angle = Math.random() * Math.PI * 2;
+          const dist = 30 + Math.random() * 80;
+          p.style.left = "0px";
+          p.style.top = "0px";
+          p.style.transform = `translate(0,0)`;
+          p.style.transition = `transform 1000ms cubic-bezier(.2,.8,.2,1), opacity 1000ms`;
+          el.appendChild(p);
+          pieces.push({ el: p, angle, dist });
+        }
+        fireworksEl.appendChild(el);
+        requestAnimationFrame(() => {
+          pieces.forEach((pc) => {
+            pc.el.style.transform = `translate(${
+              Math.cos(pc.angle) * pc.dist
+            }px, ${Math.sin(pc.angle) * pc.dist}px)`;
+            pc.el.style.opacity = "0";
+          });
+        });
+        setTimeout(() => el.remove(), 1600);
+      }
+
+      // launchConfetti supports options.targetRect to drop confetti from above the target
+      function launchConfetti(options = {}) {
+        const colors = [
+          "#2e7d32",
+          "#43a047",
+          "#a5d6a7",
+          "#66bb6a",
+          "#c8e6c9",
+          "#ffcc00",
+        ];
+        const count = options.count || 60;
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement("div");
+          el.className = "confetti-piece";
+          const col = colors[Math.floor(Math.random() * colors.length)];
+          el.style.background = col;
+          // spawn above either the whole screen or the target rect
+          if (options.targetRect) {
+            const r = options.targetRect;
+            const spawnX = r.left + Math.random() * r.width;
+            el.style.left = `${(spawnX / window.innerWidth) * 100}%`;
+            el.style.top = `${Math.max(
+              0,
+              ((r.top - 40) / window.innerHeight) * 100
+            )}%`;
+          } else {
+            el.style.left = Math.random() * 100 + "%";
+            el.style.top = "-20px";
+          }
+          el.style.opacity = "1";
+          el.style.transformOrigin = "center";
+          const duration = 1600 + Math.random() * 1600; // longer fall (1.6s - 3.2s)
+          // append to confetti root if available, otherwise to body
+          (confettiEl || document.body).appendChild(el);
+          requestAnimationFrame(() => {
+            el.style.transition = `transform ${duration}ms linear, top ${duration}ms linear, opacity ${duration}ms ease-out`;
+            const drift = (Math.random() - 0.5) * 80;
+            el.style.transform = `translate(${drift}px, ${
+              90 + Math.random() * 40
+            }vh)`;
+            el.style.opacity = "0";
+          });
+          setTimeout(() => el.remove(), duration + 1400);
+        }
+      }
+
+      // small helper to trigger decorations manually for debugging
+      function debugDecor() {
+        const rect = drawAreaEl.getBoundingClientRect();
+        if (confettiEl) launchConfetti({ targetRect: rect, count: 24 });
+        if (fireworksEl) launchFireworks({ targetRect: rect, count: 4 });
+      }
+
+      // init bindings
+      drawButton.addEventListener("click", performDraw);
+      clearBtn.addEventListener("click", clearAll);
+      const debugBtn = document.getElementById("debugDecor");
+      if (debugBtn) debugBtn.addEventListener("click", debugDecor);
+
+      // util run
+      loadData();
+
+      // expose for debug
+      window.performDraw = performDraw;
+      window.clearAllData = clearAll;
+    </script>
+  </body>
+</html>
